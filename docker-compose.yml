@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: flash-sale-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - flash-sale-network
+
+  product-pu:
+    build: ./product-pu
+    container_name: product-pu
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+    depends_on:
+      - redis
+    networks:
+      - flash-sale-network
+
+  cart-pu:
+    build: ./cart-pu
+    container_name: cart-pu
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+    depends_on:
+      - redis
+    networks:
+      - flash-sale-network
+
+  order-pu:
+    build: ./order-pu
+    container_name: order-pu
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+      - INVENTORY_SERVICE_URL=http://inventory-pu:8084
+      - CART_SERVICE_URL=http://cart-pu:8082
+    depends_on:
+      - redis
+    networks:
+      - flash-sale-network
+
+  inventory-pu:
+    build: ./inventory-pu
+    container_name: inventory-pu
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+    depends_on:
+      - redis
+    networks:
+      - flash-sale-network
+
+  frontend:
+    build: ./frontend
+    container_name: flash-sale-frontend
+    ports:
+      - "5173:5173"
+    networks:
+      - flash-sale-network
+
+networks:
+  flash-sale-network:
+    driver: bridge
