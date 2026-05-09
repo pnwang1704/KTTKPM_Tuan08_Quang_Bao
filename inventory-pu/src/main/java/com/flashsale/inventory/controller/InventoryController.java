@@ -14,14 +14,16 @@ public class InventoryController {
     private StringRedisTemplate redisTemplate;
 
     @GetMapping("/{productId}")
-    public ApiResponse<Integer> getStock(@PathVariable String productId) {
+    public ApiResponse<Map<String, Integer>> getStock(@PathVariable String productId) {
         String stockStr = redisTemplate.opsForValue().get("stock:" + productId);
         int stock = (stockStr != null) ? Integer.parseInt(stockStr) : 0;
-        return ApiResponse.success(stock);
+        return ApiResponse.success(Map.of("stock", stock));
     }
 
     @PostMapping("/decrease")
-    public ApiResponse<Boolean> decreaseStock(@RequestParam String productId, @RequestParam int quantity) {
+    public ApiResponse<Boolean> decreaseStock(@RequestBody com.flashsale.common.dto.InventoryRequest request) {
+        String productId = request.getProductId();
+        int quantity = request.getQuantity();
         String key = "stock:" + productId;
         
         // LUA Script: Check and Decrease Atomically

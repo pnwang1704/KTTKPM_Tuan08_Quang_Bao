@@ -27,7 +27,8 @@ public class OrderController {
     private final RestTemplate restTemplate = new RestTemplate();
 
     @PostMapping
-    public ApiResponse<String> checkout(@RequestParam String userId) {
+    public ApiResponse<String> checkout(@RequestBody com.flashsale.common.dto.CheckoutRequest request) {
+        String userId = request.getUserId();
         // 1. Get Cart Items
         String cartUrl = cartServiceUrl + "/api/cart/" + userId;
         ApiResponse<Map<String, String>> cartResponse = restTemplate.getForObject(cartUrl, ApiResponse.class);
@@ -43,8 +44,9 @@ public class OrderController {
             String productId = entry.getKey();
             int qty = Integer.parseInt(String.valueOf(entry.getValue()));
 
-            String decreaseUrl = inventoryServiceUrl + "/api/stock/decrease?productId=" + productId + "&quantity=" + qty;
-            ApiResponse<Boolean> invResponse = restTemplate.postForObject(decreaseUrl, null, ApiResponse.class);
+            com.flashsale.common.dto.InventoryRequest invReq = new com.flashsale.common.dto.InventoryRequest(productId, qty);
+            String decreaseUrl = inventoryServiceUrl + "/api/stock/decrease";
+            ApiResponse<Boolean> invResponse = restTemplate.postForObject(decreaseUrl, invReq, ApiResponse.class);
 
             if (invResponse == null || invResponse.getStatus() != 200) {
                 return ApiResponse.error(400, "Failed to decrease stock for product: " + productId);

@@ -3,9 +3,32 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { User, Lock, Mail } from 'lucide-react';
 import VintageInput from '../components/VintageInput';
 import VintageButton from '../components/VintageButton';
+import { authService } from '../services/authService';
 
 const AuthPage = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
+  const [formData, setFormData] = useState({ username: '', password: '', fullName: '', email: '' });
+  const [error, setError] = useState('');
+
+  const handleChange = (e, field) => {
+    setFormData({ ...formData, [field]: e.target.value });
+  };
+
+  const handleSubmit = async () => {
+    setError('');
+    try {
+      if (isLogin) {
+        const res = await authService.login(formData.username, formData.password);
+        onLogin(res.data);
+      } else {
+        await authService.register(formData.username, formData.password, formData.fullName, formData.email);
+        alert("Guild registration successful! Please enter the ledger.");
+        setIsLogin(true);
+      }
+    } catch (err) {
+      setError(err.message || "Archive access denied.");
+    }
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 parchment-texture">
@@ -28,9 +51,23 @@ const AuthPage = ({ onLogin }) => {
                   <p className="text-xs text-ink/40 font-sans uppercase tracking-[0.2em]">Authenticating Presence</p>
                 </div>
                 <div className="space-y-6">
-                  <VintageInput label="Credential Name" icon={User} placeholder="Enter your moniker..." />
-                  <VintageInput label="Secret Key" type="password" icon={Lock} placeholder="••••••••" />
-                  <VintageButton onClick={onLogin} className="w-full mt-8">
+                  {error && <p className="text-crimson text-xs text-center italic">{error}</p>}
+                  <VintageInput 
+                    label="Credential Name" 
+                    icon={User} 
+                    placeholder="Enter your moniker..." 
+                    value={formData.username}
+                    onChange={(e) => handleChange(e, 'username')}
+                  />
+                  <VintageInput 
+                    label="Secret Key" 
+                    type="password" 
+                    icon={Lock} 
+                    placeholder="••••••••" 
+                    value={formData.password}
+                    onChange={(e) => handleChange(e, 'password')}
+                  />
+                  <VintageButton onClick={handleSubmit} className="w-full mt-8">
                     Affix Seal & Enter
                   </VintageButton>
                   <p className="text-center text-sm mt-6 font-serif">
@@ -59,10 +96,38 @@ const AuthPage = ({ onLogin }) => {
                   <p className="text-xs text-ink/40 font-sans uppercase tracking-[0.2em]">Recording New Membership</p>
                 </div>
                 <div className="space-y-4">
-                  <VintageInput label="Full Name" icon={User} placeholder="Johnathan Doe" />
-                  <VintageInput label="Courier Address" type="email" icon={Mail} placeholder="john@domain.com" />
-                  <VintageInput label="New Secret Key" type="password" icon={Lock} placeholder="••••••••" />
-                  <VintageButton onClick={onLogin} className="w-full mt-8">
+                  {error && <p className="text-crimson text-xs text-center italic">{error}</p>}
+                  <VintageInput 
+                    label="Full Name" 
+                    icon={User} 
+                    placeholder="Johnathan Doe" 
+                    value={formData.fullName}
+                    onChange={(e) => handleChange(e, 'fullName')}
+                  />
+                  <VintageInput 
+                    label="Courier Address" 
+                    type="email" 
+                    icon={Mail} 
+                    placeholder="john@domain.com" 
+                    value={formData.email}
+                    onChange={(e) => handleChange(e, 'email')}
+                  />
+                  <VintageInput 
+                    label="Credential Name" 
+                    icon={User} 
+                    placeholder="Moniker" 
+                    value={formData.username}
+                    onChange={(e) => handleChange(e, 'username')}
+                  />
+                  <VintageInput 
+                    label="New Secret Key" 
+                    type="password" 
+                    icon={Lock} 
+                    placeholder="••••••••" 
+                    value={formData.password}
+                    onChange={(e) => handleChange(e, 'password')}
+                  />
+                  <VintageButton onClick={handleSubmit} className="w-full mt-8">
                     Apply Wax Seal
                   </VintageButton>
                   <p className="text-center text-sm mt-6 font-serif">

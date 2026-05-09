@@ -16,7 +16,10 @@ public class CartController {
     private StringRedisTemplate redisTemplate;
 
     @PostMapping("/add")
-    public ApiResponse<String> addToCart(@RequestParam String userId, @RequestParam String productId, @RequestParam int quantity) {
+    public ApiResponse<String> addToCart(@RequestBody com.flashsale.common.dto.CartRequest request) {
+        String userId = request.getUserId();
+        String productId = request.getProductId();
+        int quantity = request.getQuantity();
         String cartKey = "cart:" + userId;
         // Store in Redis Hash: userId -> {productId: quantity}
         redisTemplate.opsForHash().increment(cartKey, productId, quantity);

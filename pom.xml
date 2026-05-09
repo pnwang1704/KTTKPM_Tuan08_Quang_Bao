@@ -13,6 +13,7 @@
         <module>cart-pu</module>
         <module>order-pu</module>
         <module>inventory-pu</module>
+        <module>auth-pu</module>
     </modules>
 
     <parent>
