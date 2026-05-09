@@ -11,7 +11,8 @@ services:
   product-pu:
     build:
       context: .
-      dockerfile: ./product-pu/Dockerfile
+      dockerfile: Dockerfile
+      target: product-pu
     container_name: product-pu
     ports:
       - "8081:8081"
@@ -25,7 +26,8 @@ services:
   cart-pu:
     build:
       context: .
-      dockerfile: ./cart-pu/Dockerfile
+      dockerfile: Dockerfile
+      target: cart-pu
     container_name: cart-pu
     ports:
       - "8082:8082"
@@ -39,7 +41,8 @@ services:
   order-pu:
     build:
       context: .
-      dockerfile: ./order-pu/Dockerfile
+      dockerfile: Dockerfile
+      target: order-pu
     container_name: order-pu
     ports:
       - "8083:8083"
@@ -55,7 +58,8 @@ services:
   inventory-pu:
     build:
       context: .
-      dockerfile: ./inventory-pu/Dockerfile
+      dockerfile: Dockerfile
+      target: inventory-pu
     container_name: inventory-pu
     ports:
       - "8084:8084"
@@ -69,7 +73,8 @@ services:
   auth-pu:
     build:
       context: .
-      dockerfile: ./auth-pu/Dockerfile
+      dockerfile: Dockerfile
+      target: auth-pu
     container_name: auth-pu
     ports:
       - "8085:8085"
@@ -79,6 +84,7 @@ services:
       - redis
     networks:
       - flash-sale-network
+
 
   frontend:
     build:
