@@ -3,6 +3,71 @@
 @tailwind utilities;
 
 :root {
-  background-color: #0f172a;
-  color: white;
+  font-family: 'Merriweather', serif;
+  background-color: #F4ECD8;
+  color: #2C1E16;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background-color: #F4ECD8;
+}
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+  }
+}
+
+/* Custom parchment texture effect */
+.parchment-texture {
+  background-image: url("https://www.transparenttextures.com/patterns/old-map.png");
+  background-repeat: repeat;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4ECD8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C5A059;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2C1E16;
+}
+
+/* Wax seal button effect */
+.wax-seal {
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.wax-seal:active {
+  transform: scale(0.95);
+}
+
+.wax-seal::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.wax-seal:active::after {
+  opacity: 1;
 }

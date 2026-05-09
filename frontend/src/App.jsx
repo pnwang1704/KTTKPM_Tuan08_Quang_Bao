@@ -1,95 +1,158 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { ShoppingCart, Zap } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ShoppingCart, User as UserIcon } from 'lucide-react';
 
-const API_PRODUCT = "http://localhost:8081/api/products";
-const API_CART = "http://localhost:8082/api/cart";
-const API_CHECKOUT = "http://localhost:8083/api/checkout";
+import { CartProvider, useCart } from './context/CartContext';
+import AuthPage from './pages/AuthPage';
+import ProductListPage from './pages/ProductListPage';
+import CheckoutModal from './components/CheckoutModal';
+import { orderService } from './services/orderService';
 
-function App() {
-  const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState({});
-  const [userId] = useState("user_" + Math.floor(Math.random() * 1000));
-  const [loading, setLoading] = useState(false);
+// --- Main App Component ---
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
+const AppContent = () => {
+  const { user, login, logout, cart, addToCart, totalPrice, fetchCart } = useCart();
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [flyItems, setFlyItems] = useState([]);
+  const cartRef = useRef(null);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await axios.get(API_PRODUCT);
-      setProducts(res.data.data);
-    } catch (err) {
-      console.error("Error fetching products", err);
+  const handleAddToCartAnimation = (e, product) => {
+    const rect = e.target.getBoundingClientRect();
+    const cartRect = cartRef.current?.getBoundingClientRect();
+    
+    if (cartRect) {
+      const newItem = {
+        id: Date.now(),
+        x: rect.left,
+        y: rect.top,
+        img: product.image
+      };
+      setFlyItems(prev => [...prev, newItem]);
+      
+      addToCart(product);
+      
+      setTimeout(() => {
+        setFlyItems(prev => prev.filter(item => item.id !== newItem.id));
+      }, 800);
     }
   };
 
-  const addToCart = async (productId) => {
-    try {
-      await axios.post(`${API_CART}/add?userId=${userId}&productId=${productId}&quantity=1`);
-      alert("Added to cart!");
-    } catch (err) {
-      alert("Error adding to cart");
-    }
-  };
-
-  const checkout = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.post(`${API_CHECKOUT}?userId=${userId}`);
-      alert(res.data.message);
-    } catch (err) {
-      alert("Checkout failed: " + (err.response?.data?.message || err.message));
-    } finally {
-      setLoading(false);
-    }
+  const handleCheckout = async () => {
+    if (!user) return;
+    await orderService.checkout(user.id);
+    await fetchCart(); // Refresh cart after checkout
   };
 
   return (
-    <div className="min-h-screen p-8 bg-slate-900 text-white font-sans">
-      <header className="flex justify-between items-center mb-12 border-b border-slate-700 pb-6">
-        <div className="flex items-center gap-2">
-          <Zap className="text-yellow-400 fill-yellow-400" />
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
-            FLASH SALE SPACE
-          </h1>
-        </div>
-        <div className="flex gap-4 items-center">
-          <span className="text-slate-400">User ID: {userId}</span>
-          <button 
-            onClick={checkout}
-            disabled={loading}
-            className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 px-6 py-2 rounded-full transition-all disabled:opacity-50"
+    <div className="min-h-screen bg-parchment text-ink selection:bg-gold/30">
+      <AnimatePresence mode="wait">
+        {!user ? (
+          <AuthPage onLogin={() => login({ id: 'u001', name: 'Explorer' })} />
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
           >
-            <ShoppingCart size={20} />
-            {loading ? "Processing..." : "Checkout Now"}
-          </button>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {products.map(p => (
-          <div key={p.id} className="bg-slate-800 rounded-2xl overflow-hidden border border-slate-700 hover:border-orange-500 transition-all group">
-            <img src={p.imageUrl} alt={p.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform" />
-            <div className="p-6">
-              <h2 className="text-xl font-bold mb-2">{p.name}</h2>
-              <p className="text-slate-400 text-sm mb-4">{p.description}</p>
-              <div className="flex justify-between items-center">
-                <span className="text-2xl font-bold text-yellow-400">${p.price}</span>
-                <button 
-                  onClick={() => addToCart(p.id)}
-                  className="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                >
-                  Add to Cart
-                </button>
+            {/* Header */}
+            <header className="sticky top-0 z-30 bg-parchment/80 backdrop-blur-md border-b border-ink/10 px-6 py-4 flex justify-between items-center shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-ink rounded-full flex items-center justify-center text-gold shadow-lg border border-gold/20">
+                  <span className="font-serif font-bold text-xl">V</span>
+                </div>
+                <div>
+                  <h1 className="text-2xl font-serif italic font-black leading-none">VINTAGE ECHOES</h1>
+                  <p className="text-[9px] font-sans uppercase tracking-[0.3em] text-ink/60">SBA Flash Sale Demo</p>
+                </div>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
+
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2 group cursor-pointer" onClick={logout}>
+                   <UserIcon className="w-4 h-4 text-gold" />
+                   <span className="font-serif italic text-sm group-hover:text-gold transition-colors">Sign Out</span>
+                </div>
+                
+                <div className="relative" ref={cartRef}>
+                  <button 
+                    onClick={() => cart.length > 0 && setIsCheckoutOpen(true)}
+                    className="p-3 bg-parchment-light border border-ink/10 rounded-full shadow-inner hover:shadow-lg transition-all active:scale-90"
+                  >
+                    <ShoppingCart className="w-6 h-6 text-ink" />
+                    <AnimatePresence>
+                      {cart.length > 0 && (
+                        <motion.span
+                          key={cart.length}
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                          className="absolute -top-1 -right-1 bg-crimson text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-parchment"
+                        >
+                          {cart.length}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main>
+              <Routes>
+                <Route path="/" element={<ProductListPage onAddToCart={handleAddToCartAnimation} />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </main>
+
+            {/* Footer */}
+            <footer className="mt-20 border-t border-ink/10 py-12 px-6 bg-parchment-light">
+              <div className="text-center text-[10px] font-sans uppercase tracking-[0.5em] text-ink/30">
+                © 2026 Space-Based Flash Sale Guild • Realtime Data Grid
+              </div>
+            </footer>
+
+            <CheckoutModal 
+              isOpen={isCheckoutOpen} 
+              onClose={() => setIsCheckoutOpen(false)} 
+              total={totalPrice}
+              onConfirm={handleCheckout}
+            />
+
+            {/* Fly-to-cart animations */}
+            {flyItems.map(item => {
+              const cartRect = cartRef.current?.getBoundingClientRect();
+              if (!cartRect) return null;
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ left: item.x, top: item.y, opacity: 1, scale: 1 }}
+                  animate={{ 
+                    left: cartRect.left + 20, 
+                    top: cartRect.top + 20, 
+                    opacity: 0, 
+                    scale: 0.2,
+                    rotate: 360
+                  }}
+                  transition={{ duration: 0.8, ease: "easeInOut" }}
+                  className="fixed z-[200] pointer-events-none"
+                >
+                  <img src={item.img} className="w-16 h-16 rounded-full border-2 border-gold shadow-2xl object-cover" alt="" />
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
-}
+};
 
-export default App;
+export default function App() {
+  return (
+    <Router>
+      <CartProvider>
+        <AppContent />
+      </CartProvider>
+    </Router>
+  );
+}
